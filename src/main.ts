@@ -29,6 +29,7 @@ interface AppState {
   micActive: boolean;
   blowPressed: boolean;
   settingsOpen: boolean;
+  helpOpen: boolean;
   lastVoiceFreq: number | null;
   errorMessage: string;
 }
@@ -45,6 +46,7 @@ const state: AppState = {
   micActive: false,
   blowPressed: false,
   settingsOpen: false,
+  helpOpen: false,
   lastVoiceFreq: null,
   errorMessage: '',
 };
@@ -87,6 +89,14 @@ function renderShell(): void {
           <button class="seg-btn ${state.valveStyle === 'piston' ? 'is-active' : ''}" data-style="piston" type="button">ピストン</button>
           <button class="seg-btn ${state.valveStyle === 'rotary' ? 'is-active' : ''}" data-style="rotary" type="button">ロータリー</button>
         </div>
+
+        <button class="icon-btn" id="open-help" type="button" aria-label="使い方">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9.5"></circle>
+            <path d="M9.4 9.3a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.3-2.6 4"></path>
+            <line x1="12" y1="17.2" x2="12.01" y2="17.2"></line>
+          </svg>
+        </button>
 
         <button class="icon-btn" id="open-settings" type="button" aria-label="設定と運指表">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -153,6 +163,8 @@ function renderShell(): void {
           </div>
         </div>
 
+        <p class="quick-guide" id="quick-guide">① マイク開始 → ② 声を出す → ③ 右側で運指</p>
+
         <div class="actions-row">
           <button class="mic-btn" id="mic-toggle" type="button">
             <span class="mic-dot"></span>
@@ -176,6 +188,56 @@ function renderShell(): void {
         </div>
       </section>
     </main>
+
+    <div class="modal-backdrop" id="help-backdrop" aria-hidden="true">
+      <section class="help-modal" role="dialog" aria-modal="true" aria-label="使い方ガイド">
+        <div class="sheet-header">
+          <h2 class="sheet-title">Virtual Tuba の使い方</h2>
+          <button class="icon-btn" id="close-help" type="button" aria-label="閉じる">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <ol class="help-steps">
+          <li>
+            <strong>「マイク開始」を押す</strong>
+            <span>ブラウザのマイク使用許可が出たら「許可」を選んでください。</span>
+          </li>
+          <li>
+            <strong>マイクに声・ハミングを入れる</strong>
+            <span>「あー」「うー」と声を入れると、その音程に合わせてチューバの音が出ます。</span>
+          </li>
+          <li>
+            <strong>右側の1–4番を押す</strong>
+            <span>ピストン／ロータリーは複数同時押しに対応しています。</span>
+          </li>
+        </ol>
+
+        <div class="help-grid">
+          <div class="help-item">
+            <span class="help-item-title">声に追従</span>
+            <p>声の高さがそのままチューバの音になります。初めての方はこちらが簡単です。</p>
+          </div>
+          <div class="help-item">
+            <span class="help-item-title">倍音運指</span>
+            <p>押したバルブの倍音列から声に近い音を鳴らします。実機に近い練習向けです。</p>
+          </div>
+        </div>
+
+        <div class="help-tips">
+          <p class="help-tips-title">うまく鳴らない・こもるときのコツ</p>
+          <ul>
+            <li>スピーカーとマイクが近いとハウリングしやすいので、<strong>イヤホン使用</strong>がおすすめです。</li>
+            <li>雑音を拾う／小さな声で反応しない場合は、右上の設定から<strong>マイク感度</strong>を調整できます。</li>
+            <li>音が高すぎる・低すぎる場合は、設定の<strong>声のオクターブ変換</strong>を変更してください。</li>
+            <li>声を出せない場所でも<strong>「試奏」ボタン長押し</strong>（PCは <code>Space</code>）で音色を確認できます。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
 
     <div class="sheet-backdrop" id="settings-backdrop" aria-hidden="true">
       <aside class="sheet" role="dialog" aria-label="設定と運指表">
@@ -342,6 +404,31 @@ function updateModeUI(): void {
   }
 }
 
+function updateQuickGuide(isSounding: boolean): void {
+  const el = document.getElementById('quick-guide');
+  if (!el) return;
+  if (!state.micActive && !state.blowPressed) {
+    el.textContent = '① マイク開始 → ② 声を出す → ③ 右側で運指';
+    el.classList.remove('is-quiet');
+    return;
+  }
+  if (state.blowPressed) {
+    el.textContent = '試奏中（バルブを押すと音が変わります）';
+    el.classList.add('is-quiet');
+    return;
+  }
+  if (isSounding) {
+    el.textContent =
+      state.playMode === 'voice'
+        ? '声の音程に追従して発音中'
+        : '選択中のバルブ倍音列で発音中';
+    el.classList.add('is-quiet');
+  } else {
+    el.textContent = 'マイクに「あー」と声を出すと鳴ります';
+    el.classList.remove('is-quiet');
+  }
+}
+
 function updateDisplay(
   soundingFreq: number | null,
   level: number,
@@ -358,6 +445,8 @@ function updateDisplay(
   if (breathEl) {
     breathEl.style.width = `${Math.round(Math.max(0, Math.min(1, level)) * 100)}%`;
   }
+
+  updateQuickGuide(soundingFreq !== null);
 
   if (soundingFreq === null) {
     if (noteEl) {
@@ -468,6 +557,7 @@ async function toggleMic(): Promise<void> {
     state.micActive = true;
     btn?.classList.add('is-active');
     if (label) label.textContent = 'マイク停止';
+    updateQuickGuide(false);
   } catch (err) {
     const message =
       err instanceof Error
@@ -548,6 +638,14 @@ function bindValvePointers(): void {
   container.addEventListener('pointercancel', endPointer);
 }
 
+function setHelpOpen(open: boolean): void {
+  state.helpOpen = open;
+  const backdrop = document.getElementById('help-backdrop');
+  if (!backdrop) return;
+  backdrop.classList.toggle('is-open', open);
+  backdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
+}
+
 function setSettingsOpen(open: boolean): void {
   state.settingsOpen = open;
   const backdrop = document.getElementById('settings-backdrop');
@@ -626,6 +724,13 @@ function bindEvents(): void {
   window.addEventListener('pointerup', stopBlow);
   window.addEventListener('pointercancel', stopBlow);
 
+  // Help modal
+  document.getElementById('open-help')?.addEventListener('click', () => setHelpOpen(true));
+  document.getElementById('close-help')?.addEventListener('click', () => setHelpOpen(false));
+  document.getElementById('help-backdrop')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) setHelpOpen(false);
+  });
+
   // Settings drawer
   document.getElementById('open-settings')?.addEventListener('click', () => setSettingsOpen(true));
   document.getElementById('close-settings')?.addEventListener('click', () => setSettingsOpen(false));
@@ -701,8 +806,9 @@ function bindEvents(): void {
       void startBlow();
       return;
     }
-    if (e.key === 'Escape' && state.settingsOpen) {
-      setSettingsOpen(false);
+    if (e.key === 'Escape') {
+      if (state.helpOpen) setHelpOpen(false);
+      if (state.settingsOpen) setSettingsOpen(false);
     }
   });
 
