@@ -16,11 +16,21 @@ import { TubaSynth } from './audio/tubaSynth';
 import { renderValvesMarkup } from './ui/valves';
 import { tapHaptic } from './utils/haptics';
 
+/**
+ * Converts intuitive sensitivity percent (0..100, higher = more sensitive)
+ * to RMS noise-gate threshold (lower = more sensitive).
+ */
+function sensitivityToGate(sensitivityPct: number): number {
+  const s = Math.max(0, Math.min(100, sensitivityPct)) / 100;
+  // Exponential mapping: 100% -> 0.0018, 70% -> 0.007, 50% -> 0.012, 0% -> 0.05
+  return 0.05 * Math.pow(0.036, s);
+}
+
 interface AppState {
   key: TubaKey;
   valveStyle: ValveStyle;
   octaveShift: number;
-  gateThreshold: number;
+  micSensitivity: number;
   echoCancellation: boolean;
   volume: number;
   referenceA4: number;
@@ -37,7 +47,7 @@ const state: AppState = {
   key: 'Bb',
   valveStyle: 'piston',
   octaveShift: -1,
-  gateThreshold: 0.014,
+  micSensitivity: 72,
   echoCancellation: false,
   volume: 0.8,
   referenceA4: 442,
@@ -167,7 +177,7 @@ function renderShell(): void {
           </div>
         </div>
 
-        <p class="quick-guide" id="quick-guide">① マイク開始 → ② 声を出す → ③ 右側で運指</p>
+        <p class="quick-guide" id="quick-guide">イヤホン推奨 / マイク開始 → 声 → 運指</p>
 
         <div class="actions-row">
           <button class="mic-btn" id="mic-toggle" type="button">
@@ -221,11 +231,11 @@ function renderShell(): void {
         </ol>
 
         <div class="help-tips">
-          <p class="help-tips-title">うまく鳴らない・こもるときのコツ</p>
+          <p class="help-tips-title">ご使用にあたって（イヤホン推奨）</p>
           <ul>
-            <li>スピーカーとマイクが近いとハウリングしやすいので、<strong>イヤホン使用</strong>がおすすめです。</li>
+            <li><strong>本アプリはイヤホン使用を前提</strong>としています（スピーカー再生だとチューバの音をマイクが拾い直して音が止まらなくなることがあります）。</li>
+            <li>小さな声で反応しない場合は、右上の設定から<strong>マイク感度</strong>を右（100%方向）へ上げてください。</li>
             <li>声の高さが合わない場合は、左パネルの<strong>声（-2 / -1 / ±0）</strong>でオクターブを調整してください。</li>
-            <li>雑音を拾う／小さな声で反応しない場合は、右上の設定から<strong>マイク感度</strong>を調整できます。</li>
             <li>声を出せない場所でも<strong>「基音」ボタン長押し</strong>（PCは <code>Space</code>）で選択中の管の基音を確認できます。</li>
           </ul>
         </div>
@@ -266,11 +276,11 @@ function renderShell(): void {
 
         <div class="sheet-section">
           <div class="sheet-label-row">
-            <span>マイク感度（ノイズゲート）</span>
-            <span class="sheet-value" id="gate-value">${state.gateThreshold.toFixed(3)}</span>
+            <span>マイク感度（右ほど高感度）</span>
+            <span class="sheet-value" id="gate-value">${state.micSensitivity}%</span>
           </div>
-          <input class="range-input" id="gate-slider" type="range" min="0.005" max="0.075" step="0.001" value="${state.gateThreshold}" />
-          <p class="sheet-desc">周囲の雑音を拾う場合は右へ、小さな声でも鳴らしたい場合は左へ調整してください。</p>
+          <input class="range-input" id="gate-slider" type="range" min="0" max="100" step="1" value="${state.micSensitivity}" />
+          <p class="sheet-desc">小さな声で反応させたい場合は右へ、周囲の雑音で勝手に鳴る場合は左へ調整してください（イヤホン使用推奨）。</p>
         </div>
 
         <div class="sheet-section">
@@ -391,7 +401,7 @@ function updateQuickGuide(isSounding: boolean): void {
   const el = document.getElementById('quick-guide');
   if (!el) return;
   if (!state.micActive && !state.blowPressed) {
-    el.textContent = '① マイク開始 → ② 声を出す → ③ 右側で運指';
+    el.textContent = 'イヤホン推奨 / マイク開始 → 声 → 運指';
     el.classList.remove('is-quiet');
     return;
   }
@@ -477,7 +487,8 @@ function getValveBrightness(): number {
 function handleMicPitch(rawFreq: number | null, rms: number, active: boolean): void {
   if (state.blowPressed) return;
 
-  const normalizedLevel = Math.max(0, Math.min(1, (rms - state.gateThreshold * 0.5) / 0.14));
+  const gate = sensitivityToGate(state.micSensitivity);
+  const normalizedLevel = Math.max(0, Math.min(1, (rms - gate * 0.4) / 0.095));
 
   if (!active || rawFreq === null) {
     synth.release();
@@ -722,13 +733,13 @@ function bindEvents(): void {
     if (el) el.textContent = `${Math.round(val * 100)}%`;
   });
 
-  // Gate threshold
+  // Mic sensitivity (0..100%, higher = more sensitive)
   document.getElementById('gate-slider')?.addEventListener('input', (e) => {
-    const val = Number((e.target as HTMLInputElement).value);
-    state.gateThreshold = val;
-    mic.setGateThreshold(val);
+    const pct = Number((e.target as HTMLInputElement).value);
+    state.micSensitivity = pct;
+    mic.setGateThreshold(sensitivityToGate(pct));
     const el = document.getElementById('gate-value');
-    if (el) el.textContent = val.toFixed(3);
+    if (el) el.textContent = `${pct}%`;
   });
 
   // Echo cancellation toggle
@@ -802,6 +813,7 @@ function bindEvents(): void {
 }
 
 renderShell();
+mic.setGateThreshold(sensitivityToGate(state.micSensitivity));
 updateFingeringTable();
 updateModeUI();
 updateValveVisuals();

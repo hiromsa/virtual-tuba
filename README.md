@@ -32,4 +32,5 @@ PCでのテスト時は、キーボードの `1`–`4`（または `A` / `S` / `
 2. リポジトリの **Settings → Pages → Build and deployment** で、**Source** を **GitHub Actions** に変更します。
 3. `.github/workflows/deploy.yml` が自動実行され、数分後に `https://<ユーザー名>.github.io/<リポジトリ名>/` で公開されます。
 
+> ※ 本アプリは**イヤホン使用前提**です（スマホのスピーカー再生だと、チューバの音をマイクが拾い直してハウリング・鳴りっぱなしが起きる場合があります）。  
 > ※ マイク入力はブラウザの仕様上 **HTTPS 環境（GitHub Pages や localhost）** が必須です。

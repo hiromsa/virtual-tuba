@@ -43,7 +43,7 @@ export class PitchDetector {
    * @param buffer Time-domain audio samples (-1..1)
    * @param gateThreshold RMS noise gate threshold (0.005..0.08)
    */
-  detect(buffer: Float32Array, gateThreshold = 0.014): PitchResult {
+  detect(buffer: Float32Array, gateThreshold = 0.008): PitchResult {
     // 1. Compute RMS energy
     let sumSq = 0;
     for (let i = 0; i < buffer.length; i++) {
@@ -51,8 +51,8 @@ export class PitchDetector {
       sumSq += s * s;
     }
     const rms = Math.sqrt(sumSq / buffer.length);
-    // Fast attack and balanced release: responsive without chopping sustained notes
-    const alpha = rms > this.smoothedRms ? 0.5 : 0.3;
+    // Fast attack, steady release so sustained voice never drops out mid-note
+    const alpha = rms > this.smoothedRms ? 0.55 : 0.25;
     this.smoothedRms = this.smoothedRms + alpha * (rms - this.smoothedRms);
 
     if (this.smoothedRms < gateThreshold) {
@@ -83,7 +83,7 @@ export class PitchDetector {
     }
 
     // 4. Find first dip below threshold
-    const threshold = 0.18;
+    const threshold = 0.2;
     let bestTau = -1;
     let minVal = 1;
 
@@ -102,7 +102,7 @@ export class PitchDetector {
     }
 
     // Fallback to global minimum if reasonably periodic
-    if (bestTau === -1 && minVal < 0.35) {
+    if (bestTau === -1 && minVal < 0.45) {
       for (let tau = this.minTau; tau < this.maxTau; tau++) {
         if (this.cmndfBuffer[tau] === minVal) {
           bestTau = tau;
@@ -113,20 +113,21 @@ export class PitchDetector {
 
     if (bestTau === -1) {
       this.unvoicedFrames++;
-      if (this.unvoicedFrames >= 4) {
-        this.lastFreq = null;
+      // As long as voice energy is above gate, hold the note through brief dips
+      if (this.lastFreq !== null && this.unvoicedFrames < 14) {
         return {
-          freq: null,
-          confidence: 0,
+          freq: this.lastFreq,
+          confidence: 0.3,
           rms: this.smoothedRms,
-          active: false,
+          active: true,
         };
       }
+      this.lastFreq = null;
       return {
-        freq: this.lastFreq,
+        freq: null,
         confidence: 0,
         rms: this.smoothedRms,
-        active: this.lastFreq !== null,
+        active: false,
       };
     }
 
@@ -140,41 +141,31 @@ export class PitchDetector {
 
     if (rawFreq < this.minFreq || rawFreq > this.maxFreq || !Number.isFinite(rawFreq)) {
       this.unvoicedFrames++;
-      if (this.unvoicedFrames >= 4) {
-        this.lastFreq = null;
+      if (this.lastFreq !== null && this.unvoicedFrames < 14) {
         return {
-          freq: null,
-          confidence: 0,
+          freq: this.lastFreq,
+          confidence: 0.3,
           rms: this.smoothedRms,
-          active: false,
+          active: true,
         };
       }
+      this.lastFreq = null;
       return {
-        freq: this.lastFreq,
+        freq: null,
         confidence: 0,
         rms: this.smoothedRms,
-        active: this.lastFreq !== null,
+        active: false,
       };
     }
 
     const confidence = Math.max(0, Math.min(1, 1 - curr));
-    // Reject only very weak/noisy frames so humming and soft notes trigger cleanly
-    if (confidence < 0.5) {
+    if (confidence < 0.35 && this.lastFreq !== null && this.unvoicedFrames < 14) {
       this.unvoicedFrames++;
-      if (this.unvoicedFrames >= 4) {
-        this.lastFreq = null;
-        return {
-          freq: null,
-          confidence,
-          rms: this.smoothedRms,
-          active: false,
-        };
-      }
       return {
         freq: this.lastFreq,
         confidence,
         rms: this.smoothedRms,
-        active: this.lastFreq !== null,
+        active: true,
       };
     }
 

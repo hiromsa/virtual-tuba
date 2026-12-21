@@ -10,7 +10,7 @@ export class MicEngine {
   private timeBuffer: Float32Array<ArrayBuffer> | null = null;
   private rafId: number | null = null;
   private active = false;
-  private gateThreshold = 0.014;
+  private gateThreshold = 0.008;
   private echoCancellation = false;
   private onResult: MicCallback | null = null;
 
@@ -19,7 +19,7 @@ export class MicEngine {
   }
 
   setGateThreshold(value: number): void {
-    this.gateThreshold = Math.max(0.005, Math.min(0.09, value));
+    this.gateThreshold = Math.max(0.0015, Math.min(0.06, value));
   }
 
   setEchoCancellation(enabled: boolean): void {
