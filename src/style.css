@@ -579,7 +579,7 @@ body {
   min-height: 0;
 }
 
-/* Right Panel: Wireframe 4-Valve Stage (maximized for near-real-size spacing) */
+/* Right Panel: Wireframe 4-Valve Stage (minimal padding for max button size) */
 .valve-panel {
   position: relative;
   background: rgba(19, 21, 24, 0.72);
@@ -589,7 +589,7 @@ body {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 4px 2px 2px;
+  padding: 0;
   min-height: 0;
   overflow: hidden;
   touch-action: none;
@@ -597,9 +597,9 @@ body {
 
 .valve-panel-top {
   position: absolute;
-  top: 7px;
-  left: 10px;
-  right: 10px;
+  top: 5px;
+  left: 8px;
+  right: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -608,14 +608,14 @@ body {
 }
 
 .valve-hint {
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--text-dim);
   letter-spacing: 0.02em;
 }
 
 .valve-active-label {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-secondary);
 }
 
@@ -625,7 +625,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-top: 4px;
+  padding: 0;
 }
 
 .valves-svg {
