@@ -43,7 +43,7 @@ export class PitchDetector {
    * @param buffer Time-domain audio samples (-1..1)
    * @param gateThreshold RMS noise gate threshold (0.005..0.08)
    */
-  detect(buffer: Float32Array, gateThreshold = 0.028): PitchResult {
+  detect(buffer: Float32Array, gateThreshold = 0.014): PitchResult {
     // 1. Compute RMS energy
     let sumSq = 0;
     for (let i = 0; i < buffer.length; i++) {
@@ -84,7 +84,7 @@ export class PitchDetector {
     }
 
     // 4. Find first dip below threshold
-    const threshold = 0.14;
+    const threshold = 0.18;
     let bestTau = -1;
     let minVal = 1;
 
@@ -102,8 +102,8 @@ export class PitchDetector {
       }
     }
 
-    // Fallback to global minimum only if clearly periodic
-    if (bestTau === -1 && minVal < 0.24) {
+    // Fallback to global minimum if reasonably periodic
+    if (bestTau === -1 && minVal < 0.35) {
       for (let tau = this.minTau; tau < this.maxTau; tau++) {
         if (this.cmndfBuffer[tau] === minVal) {
           bestTau = tau;
@@ -159,8 +159,8 @@ export class PitchDetector {
     }
 
     const confidence = Math.max(0, Math.min(1, 1 - curr));
-    // Reject low-confidence noisy/unvoiced frames (prevents hanging on ambient noise)
-    if (confidence < 0.72) {
+    // Reject only very weak/noisy frames so humming and soft notes trigger cleanly
+    if (confidence < 0.55) {
       this.unvoicedFrames++;
       if (this.unvoicedFrames >= 2) {
         this.lastFreq = null;

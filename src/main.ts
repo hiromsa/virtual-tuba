@@ -36,7 +36,7 @@ const state: AppState = {
   key: 'Bb',
   valveStyle: 'piston',
   octaveShift: -1,
-  gateThreshold: 0.028,
+  gateThreshold: 0.014,
   volume: 0.8,
   referenceA4: 442,
   pressedValves: [false, false, false, false],
@@ -267,7 +267,7 @@ function renderShell(): void {
             <span>マイク感度（ノイズゲート）</span>
             <span class="sheet-value" id="gate-value">${state.gateThreshold.toFixed(3)}</span>
           </div>
-          <input class="range-input" id="gate-slider" type="range" min="0.008" max="0.085" step="0.001" value="${state.gateThreshold}" />
+          <input class="range-input" id="gate-slider" type="range" min="0.005" max="0.075" step="0.001" value="${state.gateThreshold}" />
           <p class="sheet-desc">周囲の雑音を拾う場合は右へ、小さな声でも鳴らしたい場合は左へ調整してください。</p>
         </div>
 

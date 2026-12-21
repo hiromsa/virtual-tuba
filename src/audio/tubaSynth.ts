@@ -60,10 +60,10 @@ export class TubaSynth {
     compressor.release.value = 0.14;
 
     const dryGain = ctx.createGain();
-    dryGain.gain.value = 0.88;
+    dryGain.gain.value = 0.92;
 
     const wetGain = ctx.createGain();
-    wetGain.gain.value = 0.22;
+    wetGain.gain.value = 0.12;
 
     const convolver = ctx.createConvolver();
     convolver.buffer = this.createHallImpulse(ctx, 1.35, 2.4);

@@ -10,7 +10,7 @@ export class MicEngine {
   private timeBuffer: Float32Array<ArrayBuffer> | null = null;
   private rafId: number | null = null;
   private active = false;
-  private gateThreshold = 0.028;
+  private gateThreshold = 0.014;
   private onResult: MicCallback | null = null;
 
   get isActive(): boolean {
@@ -38,11 +38,12 @@ export class MicEngine {
 
     let stream: MediaStream;
     try {
-      // Enable echoCancellation so phone speaker output doesn't feed back into the mic
+      // Keep echoCancellation on to prevent speaker loop, but turn noiseSuppression OFF
+      // so sustained humming/singing isn't stripped out as ambient noise
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
-          noiseSuppression: true,
+          noiseSuppression: false,
           autoGainControl: false,
         },
       });
