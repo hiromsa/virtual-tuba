@@ -51,12 +51,11 @@ export class PitchDetector {
       sumSq += s * s;
     }
     const rms = Math.sqrt(sumSq / buffer.length);
-    // Fast attack and fast release so sound stops promptly when voice stops
-    const alpha = rms > this.smoothedRms ? 0.5 : 0.42;
+    // Fast attack and balanced release: responsive without chopping sustained notes
+    const alpha = rms > this.smoothedRms ? 0.5 : 0.3;
     this.smoothedRms = this.smoothedRms + alpha * (rms - this.smoothedRms);
 
-    // Gate on raw RMS immediately so lingering smoothed energy doesn't hold a note
-    if (rms < gateThreshold || this.smoothedRms < gateThreshold) {
+    if (this.smoothedRms < gateThreshold) {
       this.lastFreq = null;
       this.unvoicedFrames = 0;
       return { freq: null, confidence: 0, rms: this.smoothedRms, active: false };
@@ -114,7 +113,7 @@ export class PitchDetector {
 
     if (bestTau === -1) {
       this.unvoicedFrames++;
-      if (this.unvoicedFrames >= 2) {
+      if (this.unvoicedFrames >= 4) {
         this.lastFreq = null;
         return {
           freq: null,
@@ -141,7 +140,7 @@ export class PitchDetector {
 
     if (rawFreq < this.minFreq || rawFreq > this.maxFreq || !Number.isFinite(rawFreq)) {
       this.unvoicedFrames++;
-      if (this.unvoicedFrames >= 2) {
+      if (this.unvoicedFrames >= 4) {
         this.lastFreq = null;
         return {
           freq: null,
@@ -160,9 +159,9 @@ export class PitchDetector {
 
     const confidence = Math.max(0, Math.min(1, 1 - curr));
     // Reject only very weak/noisy frames so humming and soft notes trigger cleanly
-    if (confidence < 0.55) {
+    if (confidence < 0.5) {
       this.unvoicedFrames++;
-      if (this.unvoicedFrames >= 2) {
+      if (this.unvoicedFrames >= 4) {
         this.lastFreq = null;
         return {
           freq: null,

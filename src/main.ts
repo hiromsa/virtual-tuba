@@ -21,6 +21,7 @@ interface AppState {
   valveStyle: ValveStyle;
   octaveShift: number;
   gateThreshold: number;
+  echoCancellation: boolean;
   volume: number;
   referenceA4: number;
   pressedValves: [boolean, boolean, boolean, boolean];
@@ -37,6 +38,7 @@ const state: AppState = {
   valveStyle: 'piston',
   octaveShift: -1,
   gateThreshold: 0.014,
+  echoCancellation: false,
   volume: 0.8,
   referenceA4: 442,
   pressedValves: [false, false, false, false],
@@ -269,6 +271,17 @@ function renderShell(): void {
           </div>
           <input class="range-input" id="gate-slider" type="range" min="0.005" max="0.075" step="0.001" value="${state.gateThreshold}" />
           <p class="sheet-desc">周囲の雑音を拾う場合は右へ、小さな声でも鳴らしたい場合は左へ調整してください。</p>
+        </div>
+
+        <div class="sheet-section">
+          <div class="sheet-label-row">
+            <span>エコーキャンセル（スピーカー用）</span>
+          </div>
+          <div class="segmented" style="width: 100%;" id="aec-selector">
+            <button class="seg-btn ${!state.echoCancellation ? 'is-active' : ''}" style="flex:1;" data-aec="off" type="button">OFF（推奨）</button>
+            <button class="seg-btn ${state.echoCancellation ? 'is-active' : ''}" style="flex:1;" data-aec="on" type="button">ON</button>
+          </div>
+          <p class="sheet-desc">通常はOFFが安定します（ONにすると端末によっては伸ばし声が途切れることがあります）。マイク起動中に変更した場合は、停止→開始で反映されます。</p>
         </div>
 
         <div class="sheet-section">
@@ -716,6 +729,18 @@ function bindEvents(): void {
     mic.setGateThreshold(val);
     const el = document.getElementById('gate-value');
     if (el) el.textContent = val.toFixed(3);
+  });
+
+  // Echo cancellation toggle
+  document.getElementById('aec-selector')?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-aec]');
+    if (!btn) return;
+    const enabled = btn.dataset.aec === 'on';
+    state.echoCancellation = enabled;
+    mic.setEchoCancellation(enabled);
+    document
+      .querySelectorAll<HTMLButtonElement>('#aec-selector .seg-btn')
+      .forEach((b) => b.classList.toggle('is-active', (b.dataset.aec === 'on') === enabled));
   });
 
   // Reference A4

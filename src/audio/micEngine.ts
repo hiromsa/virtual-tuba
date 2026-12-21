@@ -11,6 +11,7 @@ export class MicEngine {
   private rafId: number | null = null;
   private active = false;
   private gateThreshold = 0.014;
+  private echoCancellation = false;
   private onResult: MicCallback | null = null;
 
   get isActive(): boolean {
@@ -19,6 +20,10 @@ export class MicEngine {
 
   setGateThreshold(value: number): void {
     this.gateThreshold = Math.max(0.005, Math.min(0.09, value));
+  }
+
+  setEchoCancellation(enabled: boolean): void {
+    this.echoCancellation = enabled;
   }
 
   async start(ctx: AudioContext, onResult: MicCallback): Promise<void> {
@@ -38,11 +43,10 @@ export class MicEngine {
 
     let stream: MediaStream;
     try {
-      // Keep echoCancellation on to prevent speaker loop, but turn noiseSuppression OFF
-      // so sustained humming/singing isn't stripped out as ambient noise
+      // Off by default because Android WebRTC echoCancellation periodically ducks/cuts sustained humming
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          echoCancellation: true,
+          echoCancellation: this.echoCancellation,
           noiseSuppression: false,
           autoGainControl: false,
         },
