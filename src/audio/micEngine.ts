@@ -24,17 +24,50 @@ export class MicEngine {
   async start(ctx: AudioContext, onResult: MicCallback): Promise<void> {
     if (this.active) return;
 
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error('このブラウザはマイク入力に対応していません。HTTPS環境（またはlocalhost）でお試しください。');
+    if (!window.isSecureContext) {
+      throw new Error(
+        'HTTPS環境でアクセスしてください（http:// ではマイクが使えません）。'
+      );
     }
 
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-      },
-    });
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error(
+        'このブラウザはマイク入力に対応していません。Chrome などの標準ブラウザでお試しください。'
+      );
+    }
+
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
+    } catch (firstErr) {
+      const name = firstErr instanceof Error ? firstErr.name : '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        throw new Error(
+          'マイクが拒否されています。アドレスバー左のアイコン →「権限」→「マイク」を許可して再読み込みしてください（SNS内ブラウザの場合は Chrome で開いてください）。'
+        );
+      }
+      if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        throw new Error('マイクデバイスが見つかりませんでした。');
+      }
+      // Fallback for Android/mobile devices that reject raw audio constraints
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (fallbackErr) {
+        const fbName = fallbackErr instanceof Error ? fallbackErr.name : '';
+        if (fbName === 'NotAllowedError' || fbName === 'PermissionDeniedError') {
+          throw new Error(
+            'マイクが拒否されています。アドレスバー左のアイコン →「権限」→「マイク」を許可して再読み込みしてください（SNS内ブラウザの場合は Chrome で開いてください）。'
+          );
+        }
+        throw fallbackErr;
+      }
+    }
 
     const source = ctx.createMediaStreamSource(stream);
     const analyser = ctx.createAnalyser();
