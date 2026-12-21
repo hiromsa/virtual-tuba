@@ -9,7 +9,6 @@ import {
   getValveDrop,
   midiToFreq,
   snapToHarmonic,
-  type PlayMode,
   type TubaKey,
   type ValveStyle,
 } from './audio/tubaData';
@@ -20,7 +19,6 @@ import { tapHaptic } from './utils/haptics';
 interface AppState {
   key: TubaKey;
   valveStyle: ValveStyle;
-  playMode: PlayMode;
   octaveShift: number;
   gateThreshold: number;
   volume: number;
@@ -37,7 +35,6 @@ interface AppState {
 const state: AppState = {
   key: 'Bb',
   valveStyle: 'piston',
-  playMode: 'voice',
   octaveShift: -1,
   gateThreshold: 0.018,
   volume: 0.8,
@@ -118,10 +115,6 @@ function renderShell(): void {
       <section class="monitor-panel" aria-label="音程モニター">
         <div class="monitor-head">
           <span class="key-badge" id="key-badge">${TUBA_KEYS[state.key].japaneseLabel}</span>
-          <div class="mode-pills" role="group" aria-label="演奏モード">
-            <button class="pill-btn ${state.playMode === 'voice' ? 'is-active' : ''}" data-mode="voice" type="button">声に追従</button>
-            <button class="pill-btn ${state.playMode === 'valve' ? 'is-active' : ''}" data-mode="valve" type="button">倍音運指</button>
-          </div>
         </div>
 
         <div class="pitch-readout">
@@ -216,32 +209,21 @@ function renderShell(): void {
             <span>ブラウザのマイク使用許可が出たら「許可」を選んでください。</span>
           </li>
           <li>
-            <strong>マイクに声・ハミングを入れる</strong>
-            <span>「あー」「うー」と声を入れると、その音程に合わせてチューバの音が出ます。</span>
+            <strong>右側の1–4番を押す</strong>
+            <span>押したバルブの組み合わせで、出せる音（倍音列）が決まります。</span>
           </li>
           <li>
-            <strong>右側の1–4番を押す</strong>
-            <span>ピストン／ロータリーは複数同時押しに対応しています。</span>
+            <strong>声の高さで倍音を選ぶ</strong>
+            <span>マイクに声を入れると、その高さに一番近い倍音がチューバの音で鳴ります。</span>
           </li>
         </ol>
-
-        <div class="help-grid">
-          <div class="help-item">
-            <span class="help-item-title">声に追従</span>
-            <p>声の高さがそのままチューバの音になります。初めての方はこちらが簡単です。</p>
-          </div>
-          <div class="help-item">
-            <span class="help-item-title">倍音運指</span>
-            <p>押したバルブの倍音列から声に近い音を鳴らします。実機に近い練習向けです。</p>
-          </div>
-        </div>
 
         <div class="help-tips">
           <p class="help-tips-title">うまく鳴らない・こもるときのコツ</p>
           <ul>
             <li>スピーカーとマイクが近いとハウリングしやすいので、<strong>イヤホン使用</strong>がおすすめです。</li>
+            <li>声の高さが合わない場合は、左パネルの<strong>声（-2 / -1 / ±0）</strong>でオクターブを調整してください。</li>
             <li>雑音を拾う／小さな声で反応しない場合は、右上の設定から<strong>マイク感度</strong>を調整できます。</li>
-            <li>音が高すぎる・低すぎる場合は、設定の<strong>声のオクターブ変換</strong>を変更してください。</li>
             <li>声を出せない場所でも<strong>「試奏」ボタン長押し</strong>（PCは <code>Space</code>）で音色を確認できます。</li>
           </ul>
         </div>
@@ -258,19 +240,6 @@ function renderShell(): void {
               <line x1="18" y1="6" x2="6" y2="18"></line>
             </svg>
           </button>
-        </div>
-
-        <div class="sheet-section">
-          <div class="sheet-label-row">
-            <span>演奏モード</span>
-          </div>
-          <div class="segmented" style="width: 100%;" id="sheet-mode-selector">
-            <button class="seg-btn ${state.playMode === 'voice' ? 'is-active' : ''}" style="flex:1;" data-mode="voice" type="button">声に追従（自由音程）</button>
-            <button class="seg-btn ${state.playMode === 'valve' ? 'is-active' : ''}" style="flex:1;" data-mode="valve" type="button">倍音運指（実機風）</button>
-          </div>
-          <p class="sheet-desc">
-            「声に追従」はマイクの声の高さがそのままチューバの音になります。「倍音運指」は押したバルブの倍音列の中から声に近い音を鳴らします。
-          </p>
         </div>
 
         <div class="sheet-section">
@@ -396,20 +365,9 @@ function updateKeyUI(): void {
 }
 
 function updateModeUI(): void {
-  document.querySelectorAll<HTMLButtonElement>('.pill-btn[data-mode]').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.mode === state.playMode);
-  });
-  document
-    .querySelectorAll<HTMLButtonElement>('#sheet-mode-selector .seg-btn')
-    .forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.mode === state.playMode);
-    });
   const hint = document.getElementById('valve-hint');
   if (hint) {
-    hint.textContent =
-      state.playMode === 'voice'
-        ? '声に追従（バルブで微かな響き変化 / キー 1–4）'
-        : '倍音運指（押したバルブの倍音列で発音 / キー 1–4）';
+    hint.textContent = '1–4番の運指 × 声の高さで倍音発音';
   }
 }
 
@@ -427,10 +385,7 @@ function updateQuickGuide(isSounding: boolean): void {
     return;
   }
   if (isSounding) {
-    el.textContent =
-      state.playMode === 'voice'
-        ? '声の音程に追従して発音中'
-        : '選択中のバルブ倍音列で発音中';
+    el.textContent = 'バルブ倍音列で発音中';
     el.classList.add('is-quiet');
   } else {
     el.textContent = 'マイクに「あー」と声を出すと鳴ります';
@@ -517,19 +472,14 @@ function handleMicPitch(rawFreq: number | null, rms: number, active: boolean): v
   const shiftedFreq = rawFreq * Math.pow(2, state.octaveShift);
   state.lastVoiceFreq = shiftedFreq;
 
-  if (state.playMode === 'valve') {
-    const snapped = snapToHarmonic(
-      shiftedFreq,
-      state.key,
-      state.pressedValves,
-      state.referenceA4
-    );
-    synth.updateNote(snapped.freq, normalizedLevel, getValveBrightness());
-    updateDisplay(snapped.freq, normalizedLevel, snapped.partial, snapped.centsOff);
-  } else {
-    synth.updateNote(shiftedFreq, normalizedLevel, getValveBrightness());
-    updateDisplay(shiftedFreq, normalizedLevel, null, null);
-  }
+  const snapped = snapToHarmonic(
+    shiftedFreq,
+    state.key,
+    state.pressedValves,
+    state.referenceA4
+  );
+  synth.updateNote(snapped.freq, normalizedLevel, getValveBrightness());
+  updateDisplay(snapped.freq, normalizedLevel, snapped.partial, snapped.centsOff);
 }
 
 function playBlowTestNote(): void {
@@ -692,17 +642,6 @@ function bindEvents(): void {
       updateValveVisuals();
     }
   });
-
-  // Mode toggle (main panel & sheet)
-  const onModeClick = (e: Event) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mode]');
-    if (!btn) return;
-    state.playMode = btn.dataset.mode as PlayMode;
-    tapHaptic(6);
-    updateModeUI();
-  };
-  document.querySelector('.mode-pills')?.addEventListener('click', onModeClick);
-  document.getElementById('sheet-mode-selector')?.addEventListener('click', onModeClick);
 
   // Mic toggle
   document.getElementById('mic-toggle')?.addEventListener('click', () => {
