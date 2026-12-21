@@ -210,8 +210,8 @@ export class TubaSynth {
     if (!this.isPlaying) return;
 
     const now = this.ctx.currentTime;
-    this.envGain.gain.setTargetAtTime(0, now, 0.065);
-    this.filter.frequency.setTargetAtTime(190, now, 0.09);
+    this.envGain.gain.setTargetAtTime(0, now, 0.025);
+    this.filter.frequency.setTargetAtTime(170, now, 0.045);
     this.isPlaying = false;
   }
 

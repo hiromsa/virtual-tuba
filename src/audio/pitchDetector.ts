@@ -24,6 +24,7 @@ export class PitchDetector {
 
   private lastFreq: number | null = null;
   private smoothedRms = 0;
+  private unvoicedFrames = 0;
 
   constructor(sampleRate: number, bufferSize = 2048, minFreq = 60, maxFreq = 900) {
     this.sampleRate = sampleRate;
@@ -50,12 +51,14 @@ export class PitchDetector {
       sumSq += s * s;
     }
     const rms = Math.sqrt(sumSq / buffer.length);
-    // Fast attack, slightly slower release for natural breath tracking
-    const alpha = rms > this.smoothedRms ? 0.45 : 0.18;
+    // Fast attack and fast release so sound stops promptly when voice stops
+    const alpha = rms > this.smoothedRms ? 0.5 : 0.42;
     this.smoothedRms = this.smoothedRms + alpha * (rms - this.smoothedRms);
 
-    if (this.smoothedRms < gateThreshold) {
+    // Gate on raw RMS immediately so lingering smoothed energy doesn't hold a note
+    if (rms < gateThreshold * 0.85 || this.smoothedRms < gateThreshold) {
       this.lastFreq = null;
+      this.unvoicedFrames = 0;
       return { freq: null, confidence: 0, rms: this.smoothedRms, active: false };
     }
 
@@ -110,11 +113,21 @@ export class PitchDetector {
     }
 
     if (bestTau === -1) {
+      this.unvoicedFrames++;
+      if (this.unvoicedFrames >= 3) {
+        this.lastFreq = null;
+        return {
+          freq: null,
+          confidence: 0,
+          rms: this.smoothedRms,
+          active: false,
+        };
+      }
       return {
         freq: this.lastFreq,
         confidence: 0,
         rms: this.smoothedRms,
-        active: true,
+        active: this.lastFreq !== null,
       };
     }
 
@@ -127,13 +140,25 @@ export class PitchDetector {
     const rawFreq = this.sampleRate / refinedTau;
 
     if (rawFreq < this.minFreq || rawFreq > this.maxFreq || !Number.isFinite(rawFreq)) {
+      this.unvoicedFrames++;
+      if (this.unvoicedFrames >= 3) {
+        this.lastFreq = null;
+        return {
+          freq: null,
+          confidence: 0,
+          rms: this.smoothedRms,
+          active: false,
+        };
+      }
       return {
         freq: this.lastFreq,
         confidence: 0,
         rms: this.smoothedRms,
-        active: true,
+        active: this.lastFreq !== null,
       };
     }
+
+    this.unvoicedFrames = 0;
 
     const confidence = Math.max(0, Math.min(1, 1 - curr));
 
@@ -162,5 +187,6 @@ export class PitchDetector {
   reset(): void {
     this.lastFreq = null;
     this.smoothedRms = 0;
+    this.unvoicedFrames = 0;
   }
 }
