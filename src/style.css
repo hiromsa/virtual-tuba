@@ -67,30 +67,21 @@ body {
   gap: 8px;
 }
 
-/* Orientation gentle banner (only shown in portrait) */
-.rotate-hint {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 6px;
-  background: var(--bg-panel);
-  border: 1px solid var(--line-subtle);
-  color: var(--text-secondary);
-  font-size: 11px;
-  letter-spacing: 0.02em;
-}
-
-.rotate-hint svg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-}
-
-@media (orientation: portrait) and (max-width: 700px) {
-  .rotate-hint {
-    display: flex;
+/* Automatically rotate the entire landscape UI by 90deg on portrait phones */
+@media (orientation: portrait) and (max-width: 760px) {
+  #app {
+    position: fixed;
+    top: 0;
+    left: 100dvw;
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: top left;
+    transform: rotate(90deg);
+    padding:
+      max(8px, var(--safe-right))
+      max(12px, var(--safe-bottom))
+      max(8px, var(--safe-left))
+      max(12px, var(--safe-top));
   }
 }
 
@@ -221,21 +212,6 @@ body {
   grid-template-columns: minmax(176px, 24%) 1fr;
   gap: 8px;
   align-items: stretch;
-}
-
-@media (orientation: portrait) and (max-width: 700px) {
-  .stage {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-  .topbar-controls .seg-btn {
-    padding: 4px 6px;
-    font-size: 11px;
-  }
-  .brand-title {
-    font-size: 12px;
-    letter-spacing: 0.05em;
-  }
 }
 
 /* Left Panel: Compact Wireframe Tuner & Controls */

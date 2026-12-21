@@ -71,14 +71,6 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 
 function renderShell(): void {
   app.innerHTML = `
-    <div class="rotate-hint" role="status">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="6" y="3" width="12" height="18" rx="2.5"></rect>
-        <path d="M12 17h.01"></path>
-      </svg>
-      <span>スマホを横向きにすると演奏しやすくなります</span>
-    </div>
-
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
