@@ -172,8 +172,8 @@ function renderShell(): void {
             <span class="mic-dot"></span>
             <span id="mic-btn-label">マイク開始</span>
           </button>
-          <button class="blow-btn" id="blow-btn" type="button" title="長押しで試奏 (Spaceキー可)">
-            試奏
+          <button class="blow-btn" id="blow-btn" type="button" title="長押しで選択中の管の基音を鳴らす (Spaceキー可)">
+            基音 ${TUBA_KEYS[state.key].label}
           </button>
         </div>
 
@@ -224,7 +224,7 @@ function renderShell(): void {
             <li>スピーカーとマイクが近いとハウリングしやすいので、<strong>イヤホン使用</strong>がおすすめです。</li>
             <li>声の高さが合わない場合は、左パネルの<strong>声（-2 / -1 / ±0）</strong>でオクターブを調整してください。</li>
             <li>雑音を拾う／小さな声で反応しない場合は、右上の設定から<strong>マイク感度</strong>を調整できます。</li>
-            <li>声を出せない場所でも<strong>「試奏」ボタン長押し</strong>（PCは <code>Space</code>）で音色を確認できます。</li>
+            <li>声を出せない場所でも<strong>「基音」ボタン長押し</strong>（PCは <code>Space</code>）で選択中の管の基音を確認できます。</li>
           </ul>
         </div>
       </section>
@@ -353,6 +353,9 @@ function updateKeyUI(): void {
   const badge = document.getElementById('key-badge');
   if (badge) badge.textContent = spec.japaneseLabel;
 
+  const blowBtn = document.getElementById('blow-btn');
+  if (blowBtn) blowBtn.textContent = `基音 ${spec.label}`;
+
   document.querySelectorAll<HTMLButtonElement>('#key-selector .seg-btn').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.key === state.key);
   });
@@ -380,7 +383,7 @@ function updateQuickGuide(isSounding: boolean): void {
     return;
   }
   if (state.blowPressed) {
-    el.textContent = '試奏中（バルブを押すと音が変わります）';
+    el.textContent = `${TUBA_KEYS[state.key].label}管の基音を再生中`;
     el.classList.add('is-quiet');
     return;
   }
@@ -484,10 +487,10 @@ function handleMicPitch(rawFreq: number | null, rms: number, active: boolean): v
 
 function playBlowTestNote(): void {
   const spec = TUBA_KEYS[state.key];
-  const drop = getValveDrop(state.pressedValves);
-  const midi = spec.openPedalMidi + 12 - drop;
+  // Always play the selected horn's open fundamental (2nd partial, Bb2 / C3 / Eb3 / F3)
+  const midi = spec.openPedalMidi + 12;
   const freq = midiToFreq(midi, state.referenceA4);
-  synth.updateNote(freq, 0.78, getValveBrightness());
+  synth.updateNote(freq, 0.78, 1);
   updateDisplay(freq, 0.78, 2, 0);
 }
 
@@ -535,10 +538,6 @@ function setValvePressed(valveIdx: number, pressed: boolean): void {
     tapHaptic(6);
   }
   updateValveVisuals();
-
-  if (state.blowPressed) {
-    playBlowTestNote();
-  }
 }
 
 function bindValvePointers(): void {
