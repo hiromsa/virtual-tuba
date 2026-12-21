@@ -9,104 +9,11 @@ const VALVE_XS = [112, 238, 364, 490] as const;
 const VALVE_Y_OFFSETS = [0, 0, 0, 12] as const;
 
 /**
- * Generates shared brass/pearl SVG defs for realistic matte-lacquered tuba hardware.
- */
-function renderDefs(): string {
-  return `
-    <defs>
-      <linearGradient id="brass-cyl" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#5a4217" />
-        <stop offset="16%" stop-color="#b58d3b" />
-        <stop offset="35%" stop-color="#f0d998" />
-        <stop offset="56%" stop-color="#c69d49" />
-        <stop offset="82%" stop-color="#765820" />
-        <stop offset="100%" stop-color="#433010" />
-      </linearGradient>
-
-      <linearGradient id="brass-casing-side" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#4f3a13" />
-        <stop offset="20%" stop-color="#c09743" />
-        <stop offset="38%" stop-color="#f2dc9f" />
-        <stop offset="68%" stop-color="#a88032" />
-        <stop offset="100%" stop-color="#3f2e0f" />
-      </linearGradient>
-
-      <linearGradient id="brass-horiz" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#644a19" />
-        <stop offset="28%" stop-color="#ebd28f" />
-        <stop offset="60%" stop-color="#b88e3d" />
-        <stop offset="100%" stop-color="#4c3712" />
-      </linearGradient>
-
-      <linearGradient id="brass-rim" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#f6e6b8" />
-        <stop offset="48%" stop-color="#c89f4b" />
-        <stop offset="100%" stop-color="#654a18" />
-      </linearGradient>
-
-      <linearGradient id="brass-rim-side" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#5c4417" />
-        <stop offset="25%" stop-color="#d8b45e" />
-        <stop offset="50%" stop-color="#f0d998" />
-        <stop offset="75%" stop-color="#9e782e" />
-        <stop offset="100%" stop-color="#4c3712" />
-      </linearGradient>
-
-      <radialGradient id="pearl-inlay" cx="38%" cy="32%" r="72%">
-        <stop offset="0%" stop-color="#fffdf9" />
-        <stop offset="48%" stop-color="#eee8dc" />
-        <stop offset="78%" stop-color="#cfc5b3" />
-        <stop offset="100%" stop-color="#9b907b" />
-      </radialGradient>
-
-      <radialGradient id="pearl-sheen" cx="72%" cy="76%" r="55%">
-        <stop offset="0%" stop-color="#fff8e8" stop-opacity="0.45" />
-        <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-      </radialGradient>
-
-      <radialGradient id="rotor-cap" cx="38%" cy="30%" r="74%">
-        <stop offset="0%" stop-color="#f2dc9f" />
-        <stop offset="48%" stop-color="#c59b47" />
-        <stop offset="84%" stop-color="#7f5f22" />
-        <stop offset="100%" stop-color="#4d3812" />
-      </radialGradient>
-
-      <linearGradient id="steel-stem" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#5b5c5e" />
-        <stop offset="32%" stop-color="#e8e8e5" />
-        <stop offset="68%" stop-color="#9a9b9d" />
-        <stop offset="100%" stop-color="#454648" />
-      </linearGradient>
-
-      <linearGradient id="paddle-face" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#f2dc9e" />
-        <stop offset="42%" stop-color="#cb9f4b" />
-        <stop offset="100%" stop-color="#7b5c22" />
-      </linearGradient>
-
-      <linearGradient id="felt-ring" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#3a211d" />
-        <stop offset="50%" stop-color="#7a3b31" />
-        <stop offset="100%" stop-color="#2b1714" />
-      </linearGradient>
-
-      <filter id="soft-shadow" x="-18%" y="-18%" width="136%" height="145%">
-        <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000000" flood-opacity="0.52" />
-      </filter>
-
-      <filter id="button-shadow" x="-20%" y="-20%" width="140%" height="150%">
-        <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#000000" flood-opacity="0.45" />
-      </filter>
-    </defs>
-  `;
-}
-
-/**
- * Natural 3/4 view looking slightly down at 4 tuba pistons:
- * - Large pearl finger button sits higher up (centered at y = 96)
- * - Silver valve stem & felt ring are visible directly BELOW the button
- * - Threaded brass top cap and cylindrical casing sit underneath
- * - Pressing moves the button DOWN (+16px), retracting the stem into the cap
+ * Clean wireframe / technical line-art 4-piston view (3/4 overhead angle):
+ * - Large finger button sits higher up (center y = 96)
+ * - Silver stem & felt ring appear directly BELOW the button
+ * - Screw cap & cylindrical casing sit underneath
+ * - Pressing moves the button DOWN (+16px), retracting stem into cap
  */
 export function renderPistonValves(): string {
   const valvesMarkup = VALVE_XS.map((x, idx) => {
@@ -116,105 +23,73 @@ export function renderPistonValves(): string {
     return `
       <g class="valve-unit piston-unit" data-valve="${idx}" transform="translate(${x}, ${yOffset})">
         <defs>
-          <!-- Clips the retracting stem right at the top cap bore opening -->
           <clipPath id="${clipId}">
-            <rect x="-54" y="40" width="108" height="108" />
+            <rect x="-54" y="40" width="108" height="106" />
           </clipPath>
         </defs>
 
-        <!-- Vertical brass casing descending below the top cap -->
-        <g filter="url(#soft-shadow)">
-          <!-- Bottom cap lip -->
-          <ellipse cx="0" cy="222" rx="38" ry="12" fill="#463311" />
-          <path
-            d="M -38 148 L -38 220 A 38 12 0 0 0 38 220 L 38 148 Z"
-            fill="url(#brass-casing-side)"
-          />
-          <path
-            d="M -38 205 A 38 11.5 0 0 0 38 205"
-            fill="none"
-            stroke="#3f2d0e"
-            stroke-width="1.8"
-            opacity="0.55"
-          />
+        <!-- Vertical casing wireframe descending below the cap -->
+        <g class="wf-casing">
+          <path d="M -36 148 L -36 218 A 36 11 0 0 0 36 218 L 36 148" class="wf-line-dim" />
+          <path d="M -36 204 A 36 11 0 0 0 36 204" class="wf-line-faint" />
+          <ellipse cx="0" cy="218" rx="36" ry="11" class="wf-line-faint" />
         </g>
 
-        <!-- Fixed top threaded screw cap (stem enters the bore hole in its center) -->
+        <!-- Fixed top screw cap -->
         <g class="piston-cap-base">
-          <!-- Side wall of top screw cap -->
-          <path
-            d="M -42 138 L -42 152 A 42 17 0 0 0 42 152 L 42 138 Z"
-            fill="url(#brass-rim-side)"
-          />
-          <!-- Top face of screw cap -->
-          <ellipse cx="0" cy="138" rx="42" ry="17" fill="url(#brass-rim)" stroke="#5c4316" stroke-width="1" />
-          <!-- Recessed bore opening where silver stem enters -->
-          <ellipse cx="0" cy="138" rx="18" ry="7.5" fill="#231b0e" stroke="#7c5d22" stroke-width="1.2" />
+          <path d="M -41 138 L -41 151 A 41 16 0 0 0 41 151 L 41 138" class="wf-fill-surface wf-line" />
+          <ellipse cx="0" cy="138" rx="41" ry="16" class="wf-fill-base wf-line" />
+          <ellipse cx="0" cy="138" rx="17" ry="6.8" class="wf-fill-bore wf-line-accent-dim" />
         </g>
 
-        <!-- Moving piston assembly: silver stem BELOW button, clipped at bore hole -->
+        <!-- Moving piston assembly: stem BELOW button, clipped at bore opening -->
         <g clip-path="url(#${clipId})">
           <g class="piston-moving">
-            <!-- Silver steel stem extending downward into the top cap -->
-            <rect x="-10" y="102" width="20" height="44" rx="2" fill="url(#steel-stem)" />
-            <!-- Reddish-brown felt cushion ring resting on top of the cap shoulder -->
-            <ellipse cx="0" cy="119" rx="16" ry="5.5" fill="url(#felt-ring)" />
+            <!-- Stem entering bore -->
+            <rect x="-9" y="102" width="18" height="44" class="wf-fill-stem wf-line" />
+            <line x1="-3" y1="104" x2="-3" y2="144" class="wf-line-faint" />
+            <!-- Felt ring -->
+            <ellipse cx="0" cy="121" rx="15" ry="5" class="wf-fill-surface wf-line-dim" />
 
-            <!-- Large ergonomic pearl finger button positioned cleanly above the stem -->
-            <g filter="url(#button-shadow)" transform="translate(0, 96)">
-              <!-- Button side skirt -->
-              <path
-                d="M -46 0 L -46 11 A 46 28 0 0 0 46 11 L 46 0 Z"
-                fill="url(#brass-rim-side)"
-              />
-              <!-- Beveled brass top rim -->
-              <ellipse cx="0" cy="0" rx="46" ry="28" fill="url(#brass-rim)" stroke="#5a4116" stroke-width="1" />
-              <ellipse cx="0" cy="0" rx="40" ry="23.5" fill="#7c5d23" opacity="0.45" />
-              <!-- Pearl inlay -->
-              <ellipse cx="0" cy="0" rx="37" ry="21.5" fill="url(#pearl-inlay)" />
-              <ellipse cx="0" cy="0" rx="37" ry="21.5" fill="url(#pearl-sheen)" />
-              <ellipse cx="0" cy="-1.5" rx="30" ry="16.5" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.5" />
-              <!-- Engraved valve number -->
+            <!-- Large round finger button -->
+            <g transform="translate(0, 96)">
+              <path d="M -44 0 L -44 10 A 44 26 0 0 0 44 10 L 44 0" class="wf-fill-surface wf-line-button" />
+              <ellipse cx="0" cy="0" rx="44" ry="26" class="wf-fill-button wf-line-button" />
+              <ellipse cx="0" cy="0" rx="35" ry="20" class="wf-line-inner" />
               <text
                 x="0"
                 y="6"
                 text-anchor="middle"
                 class="valve-number-text piston-number"
-                fill="#4b4234"
               >${label}</text>
             </g>
           </g>
         </g>
 
-        <!-- Active outline ring around finger button zone -->
-        <ellipse class="valve-active-ring" cx="0" cy="98" rx="50" ry="33" fill="none" />
-
-        <!-- Subtle fixed index label below casing -->
-        <text x="0" y="252" text-anchor="middle" class="valve-caption">${label}</text>
+        <!-- Index label below -->
+        <text x="0" y="252" text-anchor="middle" class="valve-caption">0${label}</text>
 
         <!-- Unified generous touch target -->
-        <rect class="valve-hit" data-valve="${idx}" x="-56" y="42" width="112" height="218" rx="22" fill="transparent" />
+        <rect class="valve-hit" data-valve="${idx}" x="-56" y="42" width="112" height="218" rx="16" fill="transparent" />
       </g>
     `;
   }).join('');
 
   return `
-    <svg class="valves-svg valves-piston" viewBox="0 0 600 268" role="group" aria-label="4ピストンバルブ（斜め上視点）">
-      ${renderDefs()}
-      <!-- Connecting horizontal tubing behind casings -->
-      <rect x="44" y="172" width="512" height="24" rx="12" fill="url(#brass-horiz)" opacity="0.78" />
-      <rect x="58" y="146" width="484" height="11" rx="5.5" fill="url(#brass-horiz)" opacity="0.52" />
-      <rect x="48" y="148" width="14" height="58" rx="5" fill="url(#brass-cyl)" opacity="0.65" />
-      <rect x="538" y="148" width="14" height="58" rx="5" fill="url(#brass-cyl)" opacity="0.65" />
+    <svg class="valves-svg valves-piston" viewBox="0 0 600 268" role="group" aria-label="4ピストンバルブ">
+      <!-- Technical horizontal axis & tubing lines -->
+      <line x1="36" y1="176" x2="564" y2="176" class="wf-line-faint" stroke-dasharray="4 4" />
+      <rect x="48" y="164" width="504" height="24" rx="12" class="wf-line-faint" fill="none" />
+      <line x1="48" y1="149" x2="552" y2="149" class="wf-line-faint" />
       ${valvesMarkup}
     </svg>
   `;
 }
 
 /**
- * 3/4 overhead angled view of 4 rotary valves:
- * - Upper side: round brass rotor housing & rotating linkage arm
- * - Lower side: ergonomic brass paddle levers
+ * Clean wireframe / technical line-art 4-rotary view:
+ * - Upper side: rotor housing circle & rotating spindle crosshair
+ * - Lower side: ergonomic flat paddle lever outlines
  */
 export function renderRotaryValves(): string {
   const valvesMarkup = VALVE_XS.map((x, idx) => {
@@ -222,68 +97,51 @@ export function renderRotaryValves(): string {
     const yOffset = VALVE_Y_OFFSETS[idx];
     return `
       <g class="valve-unit rotary-unit" data-valve="${idx}" transform="translate(${x}, ${yOffset})">
-        <!-- Angled rotor housing at top -->
-        <g filter="url(#soft-shadow)">
-          <path
-            d="M -40 60 L -40 73 A 40 22 0 0 0 40 73 L 40 60 Z"
-            fill="url(#brass-rim-side)"
-          />
-          <ellipse cx="0" cy="60" rx="40" ry="22" fill="url(#rotor-cap)" stroke="#5b4316" stroke-width="1.3" />
-          <ellipse cx="0" cy="60" rx="25" ry="13.5" fill="none" stroke="#6c501b" stroke-width="1" opacity="0.5" />
+        <!-- Upper rotor housing wireframe -->
+        <g class="wf-casing">
+          <path d="M -39 60 L -39 72 A 39 21 0 0 0 39 72 L 39 60" class="wf-fill-surface wf-line-dim" />
+          <ellipse cx="0" cy="60" rx="39" ry="21" class="wf-fill-base wf-line" />
+          <ellipse cx="0" cy="60" rx="26" ry="14" class="wf-line-faint" fill="none" />
         </g>
 
-        <!-- Rotating spindle cap & screw slot inside rotor housing -->
+        <!-- Rotating spindle cap (stays centered inside rotor) -->
         <g class="rotor-spinner" style="transform-origin: 0px 60px;">
-          <line x1="0" y1="60" x2="0" y2="42" stroke="#4f3912" stroke-width="3" stroke-linecap="round" opacity="0.55" />
-          <circle cx="0" cy="60" r="8.5" fill="url(#brass-rim)" stroke="#4f3912" stroke-width="1.1" />
-          <line x1="-5.5" y1="60" x2="5.5" y2="60" stroke="#4f3912" stroke-width="1.8" />
+          <line x1="0" y1="60" x2="0" y2="41" class="wf-line-accent" />
+          <circle cx="0" cy="60" r="8.5" class="wf-fill-button wf-line" />
+          <line x1="-5" y1="60" x2="5" y2="60" class="wf-line" />
         </g>
 
-        <!-- Moving linkage stem & paddle lever (moves cleanly downward with lever) -->
+        <!-- Moving linkage bar & paddle lever -->
         <g class="rotor-paddle">
-          <!-- Vertical brass/steel linkage connecting rotor center to pivot bar -->
-          <rect x="-4" y="74" width="8" height="28" rx="3" fill="url(#steel-stem)" />
-          <circle cx="0" cy="102" r="4.8" fill="#dfdcd5" stroke="#4d4a44" stroke-width="1" />
-          <rect x="-8" y="102" width="16" height="18" rx="5" fill="url(#brass-cyl)" />
-          <g filter="url(#button-shadow)">
-            <rect x="-40" y="118" width="80" height="82" rx="26" fill="url(#brass-rim-side)" />
-            <rect x="-40" y="111" width="80" height="79" rx="25" fill="url(#paddle-face)" stroke="#624818" stroke-width="1" />
-            <rect x="-33" y="118" width="66" height="65" rx="19" fill="none" stroke="#fff3cf" stroke-width="1" opacity="0.38" />
-            <!-- Subtle finger grip grooves -->
-            <line x1="-18" y1="164" x2="18" y2="164" stroke="#654b1a" stroke-width="1.4" opacity="0.45" />
-            <line x1="-18" y1="172" x2="18" y2="172" stroke="#654b1a" stroke-width="1.4" opacity="0.45" />
-          </g>
-          <!-- Engraved valve number -->
+          <rect x="-4" y="75" width="8" height="27" rx="2" class="wf-fill-stem wf-line-dim" />
+          <circle cx="0" cy="102" r="4" class="wf-fill-base wf-line" />
+          <rect x="-39" y="114" width="78" height="78" rx="20" class="wf-fill-surface wf-line-faint" />
+          <rect x="-39" y="108" width="78" height="76" rx="20" class="wf-fill-button wf-line-button" />
+          <rect x="-30" y="117" width="60" height="58" rx="14" class="wf-line-inner" fill="none" />
+          <line x1="-14" y1="162" x2="14" y2="162" class="wf-line-faint" />
+          <line x1="-14" y1="168" x2="14" y2="168" class="wf-line-faint" />
           <text
             x="0"
-            y="150"
+            y="148"
             text-anchor="middle"
             class="valve-number-text rotor-number"
-            fill="#3d2c0e"
           >${label}</text>
         </g>
 
-        <!-- Active outline ring aligned around paddle -->
-        <rect class="valve-active-ring" x="-46" y="106" width="92" height="90" rx="28" fill="none" />
-
-        <!-- Subtle fixed index label below paddle -->
-        <text x="0" y="252" text-anchor="middle" class="valve-caption">${label}</text>
+        <!-- Index label below -->
+        <text x="0" y="252" text-anchor="middle" class="valve-caption">0${label}</text>
 
         <!-- Unified generous touch target -->
-        <rect class="valve-hit" data-valve="${idx}" x="-56" y="42" width="112" height="218" rx="22" fill="transparent" />
+        <rect class="valve-hit" data-valve="${idx}" x="-56" y="42" width="112" height="218" rx="16" fill="transparent" />
       </g>
     `;
   }).join('');
 
   return `
-    <svg class="valves-svg valves-rotary" viewBox="0 0 600 268" role="group" aria-label="4ロータリーバルブ（斜め上視点）">
-      ${renderDefs()}
-      <!-- Connecting horizontal tubing behind rotors -->
-      <rect x="44" y="52" width="512" height="22" rx="11" fill="url(#brass-horiz)" opacity="0.82" />
-      <!-- Horizontal pivot rod -->
-      <rect x="50" y="98" width="500" height="8" rx="4" fill="url(#steel-stem)" opacity="0.82" />
-      <rect x="46" y="91" width="12" height="22" rx="3" fill="url(#brass-rim)" />
-      <rect x="542" y="91" width="12" height="22" rx="3" fill="url(#brass-rim)" />
+    <svg class="valves-svg valves-rotary" viewBox="0 0 600 268" role="group" aria-label="4ロータリーバルブ">
+      <!-- Technical horizontal axis & pivot bar -->
+      <line x1="36" y1="60" x2="564" y2="60" class="wf-line-faint" stroke-dasharray="4 4" />
+      <rect x="48" y="99" width="504" height="6" rx="3" class="wf-line-faint" fill="none" />
       ${valvesMarkup}
     </svg>
   `;
