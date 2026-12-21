@@ -163,6 +163,15 @@ function renderShell(): void {
           </div>
         </div>
 
+        <div class="oct-row" aria-label="声の高さ（オクターブ調整）">
+          <span class="oct-label">声</span>
+          <div class="mode-pills oct-pills" id="quick-octave-selector">
+            <button class="pill-btn ${state.octaveShift === -2 ? 'is-active' : ''}" data-oct="-2" type="button" title="高い声向け（-2オクターブ）">-2</button>
+            <button class="pill-btn ${state.octaveShift === -1 ? 'is-active' : ''}" data-oct="-1" type="button" title="標準・低めの声向け（-1オクターブ）">-1</button>
+            <button class="pill-btn ${state.octaveShift === 0 ? 'is-active' : ''}" data-oct="0" type="button" title="そのままの音程">±0</button>
+          </div>
+        </div>
+
         <p class="quick-guide" id="quick-guide">① マイク開始 → ② 声を出す → ③ 右側で運指</p>
 
         <div class="actions-row">
@@ -738,17 +747,20 @@ function bindEvents(): void {
     if (e.target === e.currentTarget) setSettingsOpen(false);
   });
 
-  // Octave shift
-  document.getElementById('octave-selector')?.addEventListener('click', (e) => {
+  // Octave shift (synced between left pane quick selector and settings sheet)
+  const onOctaveClick = (e: Event) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-oct]');
     if (!btn) return;
     state.octaveShift = Number(btn.dataset.oct);
+    tapHaptic(6);
     document
-      .querySelectorAll<HTMLButtonElement>('#octave-selector .seg-btn')
+      .querySelectorAll<HTMLButtonElement>('[data-oct]')
       .forEach((b) => b.classList.toggle('is-active', Number(b.dataset.oct) === state.octaveShift));
     const el = document.getElementById('octave-value');
     if (el) el.textContent = formatOctave(state.octaveShift);
-  });
+  };
+  document.getElementById('quick-octave-selector')?.addEventListener('click', onOctaveClick);
+  document.getElementById('octave-selector')?.addEventListener('click', onOctaveClick);
 
   // Volume
   document.getElementById('volume-slider')?.addEventListener('input', (e) => {
