@@ -201,7 +201,8 @@ export class TubaSynth {
 
     // Soft brass envelope gain
     const gainTarget = Math.pow(level, 0.85) * 0.72;
-    this.envGain.gain.setTargetAtTime(gainTarget, now, this.isPlaying ? 0.03 : 0.055);
+    this.envGain.gain.cancelScheduledValues(now);
+    this.envGain.gain.setTargetAtTime(gainTarget, now, this.isPlaying ? 0.028 : 0.045);
     this.isPlaying = true;
   }
 
@@ -210,8 +211,12 @@ export class TubaSynth {
     if (!this.isPlaying) return;
 
     const now = this.ctx.currentTime;
-    this.envGain.gain.setTargetAtTime(0, now, 0.025);
-    this.filter.frequency.setTargetAtTime(170, now, 0.045);
+    const currentGain = this.envGain.gain.value;
+    this.envGain.gain.cancelScheduledValues(now);
+    this.envGain.gain.setValueAtTime(currentGain, now);
+    this.envGain.gain.linearRampToValueAtTime(0, now + 0.045);
+    this.filter.frequency.cancelScheduledValues(now);
+    this.filter.frequency.setTargetAtTime(160, now, 0.04);
     this.isPlaying = false;
   }
 

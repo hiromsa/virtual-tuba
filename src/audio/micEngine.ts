@@ -10,7 +10,7 @@ export class MicEngine {
   private timeBuffer: Float32Array<ArrayBuffer> | null = null;
   private rafId: number | null = null;
   private active = false;
-  private gateThreshold = 0.018;
+  private gateThreshold = 0.028;
   private onResult: MicCallback | null = null;
 
   get isActive(): boolean {
@@ -38,10 +38,11 @@ export class MicEngine {
 
     let stream: MediaStream;
     try {
+      // Enable echoCancellation so phone speaker output doesn't feed back into the mic
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          echoCancellation: false,
-          noiseSuppression: false,
+          echoCancellation: true,
+          noiseSuppression: true,
           autoGainControl: false,
         },
       });

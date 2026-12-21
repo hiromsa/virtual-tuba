@@ -43,7 +43,7 @@ export class PitchDetector {
    * @param buffer Time-domain audio samples (-1..1)
    * @param gateThreshold RMS noise gate threshold (0.005..0.08)
    */
-  detect(buffer: Float32Array, gateThreshold = 0.018): PitchResult {
+  detect(buffer: Float32Array, gateThreshold = 0.028): PitchResult {
     // 1. Compute RMS energy
     let sumSq = 0;
     for (let i = 0; i < buffer.length; i++) {
@@ -56,7 +56,7 @@ export class PitchDetector {
     this.smoothedRms = this.smoothedRms + alpha * (rms - this.smoothedRms);
 
     // Gate on raw RMS immediately so lingering smoothed energy doesn't hold a note
-    if (rms < gateThreshold * 0.85 || this.smoothedRms < gateThreshold) {
+    if (rms < gateThreshold || this.smoothedRms < gateThreshold) {
       this.lastFreq = null;
       this.unvoicedFrames = 0;
       return { freq: null, confidence: 0, rms: this.smoothedRms, active: false };
@@ -84,7 +84,7 @@ export class PitchDetector {
     }
 
     // 4. Find first dip below threshold
-    const threshold = 0.16;
+    const threshold = 0.14;
     let bestTau = -1;
     let minVal = 1;
 
@@ -102,8 +102,8 @@ export class PitchDetector {
       }
     }
 
-    // Fallback to global minimum if reasonably periodic
-    if (bestTau === -1 && minVal < 0.34) {
+    // Fallback to global minimum only if clearly periodic
+    if (bestTau === -1 && minVal < 0.24) {
       for (let tau = this.minTau; tau < this.maxTau; tau++) {
         if (this.cmndfBuffer[tau] === minVal) {
           bestTau = tau;
@@ -114,7 +114,7 @@ export class PitchDetector {
 
     if (bestTau === -1) {
       this.unvoicedFrames++;
-      if (this.unvoicedFrames >= 3) {
+      if (this.unvoicedFrames >= 2) {
         this.lastFreq = null;
         return {
           freq: null,
@@ -141,7 +141,7 @@ export class PitchDetector {
 
     if (rawFreq < this.minFreq || rawFreq > this.maxFreq || !Number.isFinite(rawFreq)) {
       this.unvoicedFrames++;
-      if (this.unvoicedFrames >= 3) {
+      if (this.unvoicedFrames >= 2) {
         this.lastFreq = null;
         return {
           freq: null,
@@ -158,9 +158,28 @@ export class PitchDetector {
       };
     }
 
-    this.unvoicedFrames = 0;
-
     const confidence = Math.max(0, Math.min(1, 1 - curr));
+    // Reject low-confidence noisy/unvoiced frames (prevents hanging on ambient noise)
+    if (confidence < 0.72) {
+      this.unvoicedFrames++;
+      if (this.unvoicedFrames >= 2) {
+        this.lastFreq = null;
+        return {
+          freq: null,
+          confidence,
+          rms: this.smoothedRms,
+          active: false,
+        };
+      }
+      return {
+        freq: this.lastFreq,
+        confidence,
+        rms: this.smoothedRms,
+        active: this.lastFreq !== null,
+      };
+    }
+
+    this.unvoicedFrames = 0;
 
     // Gentle pitch smoothing to prevent jitter while preserving vibrato/portamento
     if (this.lastFreq !== null) {
