@@ -40,6 +40,7 @@ interface AppState {
   settingsOpen: boolean;
   helpOpen: boolean;
   lastVoiceFreq: number | null;
+  lastPartial: number | null;
   errorMessage: string;
 }
 
@@ -57,6 +58,7 @@ const state: AppState = {
   settingsOpen: false,
   helpOpen: false,
   lastVoiceFreq: null,
+  lastPartial: null,
   errorMessage: '',
 };
 
@@ -81,6 +83,7 @@ function renderShell(): void {
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
         <h1 class="brand-title">Virtual Tuba</h1>
+        <span class="brand-note">※イヤホン/ヘッドホン必須</span>
       </div>
 
       <div class="topbar-controls">
@@ -373,6 +376,7 @@ function updateValveVisuals(): void {
 
 function updateKeyUI(): void {
   const spec = TUBA_KEYS[state.key];
+  state.lastPartial = null;
   const badge = document.getElementById('key-badge');
   if (badge) badge.textContent = spec.japaneseLabel;
 
@@ -491,6 +495,7 @@ function handleMicPitch(rawFreq: number | null, rms: number, active: boolean): v
   const normalizedLevel = Math.max(0, Math.min(1, (rms - gate * 0.4) / 0.095));
 
   if (!active || rawFreq === null) {
+    state.lastPartial = null;
     synth.release();
     updateDisplay(null, Math.min(1, rms / 0.14));
     return;
@@ -503,8 +508,10 @@ function handleMicPitch(rawFreq: number | null, rms: number, active: boolean): v
     shiftedFreq,
     state.key,
     state.pressedValves,
-    state.referenceA4
+    state.referenceA4,
+    state.lastPartial
   );
+  state.lastPartial = snapped.partial;
   synth.updateNote(snapped.freq, normalizedLevel, getValveBrightness());
   updateDisplay(snapped.freq, normalizedLevel, snapped.partial, snapped.centsOff);
 }
@@ -558,6 +565,7 @@ function setValvePressed(valveIdx: number, pressed: boolean): void {
   if (valveIdx < 0 || valveIdx > 3) return;
   if (state.pressedValves[valveIdx] === pressed) return;
   state.pressedValves[valveIdx] = pressed;
+  state.lastPartial = null;
   if (pressed) {
     tapHaptic(6);
   }

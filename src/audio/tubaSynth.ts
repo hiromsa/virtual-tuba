@@ -178,8 +178,8 @@ export class TubaSynth {
     const clampedFreq = Math.max(27.5, Math.min(520, freq));
     const level = Math.max(0, Math.min(1, intensity));
 
-    // Portamento time: slightly faster on new note onset
-    const glide = this.isPlaying ? 0.035 : 0.012;
+    // Minimal glide so harmonic/valve transitions snap crisply instead of sounding like portamento
+    const glide = this.isPlaying ? 0.008 : 0.004;
     this.currentFreq = clampedFreq;
 
     this.oscMain.frequency.setTargetAtTime(clampedFreq, now, glide);

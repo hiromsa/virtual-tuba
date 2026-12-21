@@ -134,6 +134,14 @@ body {
   margin: 0;
 }
 
+.brand-note {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--accent-warm);
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
 .topbar-controls {
   display: flex;
   align-items: center;

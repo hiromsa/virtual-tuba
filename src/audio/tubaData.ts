@@ -149,22 +149,27 @@ export function getHarmonicSeries(
 /**
  * Snaps an input frequency (after octave shift) to the closest partial in the
  * current valve's harmonic series.
+ * When `stickyPartial` is provided (and valve/key did not just change), a small
+ * hysteresis margin prevents rapid fluttering near partial boundaries.
  */
 export function snapToHarmonic(
   targetFreq: number,
   key: TubaKey,
   pressedValves: readonly boolean[],
-  a4 = 442
+  a4 = 442,
+  stickyPartial: number | null = null
 ): { freq: number; partial: number; centsOff: number } {
   const series = getHarmonicSeries(key, pressedValves, a4, 14);
   const targetMidi = freqToMidi(targetFreq, a4);
   let best = series[0];
-  let bestDist = Infinity;
+  let bestScore = Infinity;
 
   for (const item of series) {
     const dist = Math.abs(item.midiFloat - targetMidi);
-    if (dist < bestDist) {
-      bestDist = dist;
+    // Favor the currently sounding partial slightly (~0.45 semitone margin)
+    const score = item.partial === stickyPartial ? dist - 0.45 : dist;
+    if (score < bestScore) {
+      bestScore = score;
       best = item;
     }
   }
